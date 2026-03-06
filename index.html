@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ QUANTUM V8: GLOBAL ARCHIVE ⚡</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --cyan: #00f3ff;
+            --magenta: #ff00ea;
+            --dark-bg: #030613;
+            --glass: rgba(0, 243, 255, 0.05);
+            --border-glow: 0 0 15px rgba(0, 243, 255, 0.5);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: crosshair; }
+
+        body {
+            background-color: var(--dark-bg); color: #fff;
+            font-family: 'Rajdhani', sans-serif; overflow-x: hidden;
+            background-image: 
+                linear-gradient(rgba(0, 243, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 243, 255, 0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+
+        #physics-canvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: -2; opacity: 0.6; }
+        .scanline { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: linear-gradient(to bottom, transparent 50%, rgba(0,0,0,0.2) 50%); background-size: 100% 4px; z-index: -1; pointer-events: none; }
+
+        /* Login Overlay */
+        #login-overlay {
+            position: fixed; inset: 0; background: var(--dark-bg); z-index: 100;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+
+        .login-box {
+            background: var(--glass); border: 2px solid var(--cyan); padding: 40px;
+            border-radius: 15px; box-shadow: var(--border-glow); text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .container { max-width: 950px; margin: 40px auto; padding: 20px; z-index: 10; display: none; }
+
+        header {
+            text-align: center; margin-bottom: 40px; border: 2px solid var(--cyan); padding: 30px;
+            background: var(--glass); box-shadow: var(--border-glow); border-radius: 10px;
+            animation: pulse-border 2s infinite alternate;
+        }
+
+        @keyframes pulse-border {
+            0% { box-shadow: 0 0 10px var(--cyan); }
+            100% { box-shadow: 0 0 25px var(--cyan); }
+        }
+
+        h1 { font-family: 'Orbitron', sans-serif; font-size: 2.5rem; color: var(--cyan); text-shadow: 0 0 20px var(--cyan); }
+
+        .quest-card {
+            background: rgba(3, 6, 19, 0.85); border-left: 5px solid var(--cyan); border-right: 5px solid var(--magenta);
+            padding: 25px; border-radius: 8px; margin-bottom: 20px; backdrop-filter: blur(10px);
+            position: relative; overflow: hidden; transition: 0.3s;
+        }
+        .quest-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0, 243, 255, 0.2); }
+
+        input.cyber-input {
+            background: rgba(0, 243, 255, 0.1); border: 1px solid var(--cyan);
+            color: #fff; font-family: 'Orbitron', sans-serif; padding: 8px 15px;
+            width: 280px; text-align: center; outline: none; transition: 0.3s;
+        }
+        input.cyber-input:focus { border-color: var(--magenta); box-shadow: 0 0 15px var(--magenta); }
+
+        .ans-reveal {
+            display: none; color: #00ff00; font-family: 'Orbitron'; font-size: 0.85rem; 
+            margin-top: 12px; padding: 8px; border: 1px dashed #00ff00; background: rgba(0, 255, 0, 0.05);
+        }
+
+        .controls { display: flex; gap: 15px; margin-top: 30px; }
+
+        .btn-core {
+            flex: 1; padding: 20px; background: transparent; border: 2px solid var(--cyan);
+            color: var(--cyan); font-family: 'Orbitron'; font-size: 1.1rem; cursor: pointer; 
+            transition: 0.3s; text-transform: uppercase; letter-spacing: 2px;
+        }
+        .btn-core:hover { background: var(--cyan); color: #000; box-shadow: 0 0 30px var(--cyan); }
+        .btn-pdf { border-color: var(--magenta); color: var(--magenta); display: none; }
+        .btn-pdf:hover { background: var(--magenta); color: #fff; box-shadow: 0 0 30px var(--magenta); }
+
+        /* PDF Hidden Template */
+        #pdf-template {
+            position: absolute; left: -9999px; top: -9999px;
+            width: 800px; padding: 50px; background: #fff; color: #000; text-align: center;
+            border: 10px double #00f3ff; font-family: 'serif';
+        }
+
+        #audio-viz { position: fixed; bottom: 20px; right: 20px; display: flex; gap: 5px; align-items: flex-end; height: 30px; color: var(--cyan); }
+        .bar { width: 5px; background: var(--cyan); height: 5px; transition: 0.1s; }
+    </style>
+</head>
+<body>
+
+<canvas id="physics-canvas"></canvas>
+<div class="scanline"></div>
+
+<div id="login-overlay">
+    <div class="login-box">
+        <h2 style="font-family: 'Orbitron'; color: var(--cyan); margin-bottom: 20px;">SYSTEM IDENTIFICATION</h2>
+        <input type="text" id="user-name" class="cyber-input" placeholder="ENTER AGENT NAME..."><br><br>
+        <button class="btn-core" onclick="startApp()">AUTHORIZE ACCESS</button>
+    </div>
+</div>
+
+<div class="container" id="main-app">
+    <header>
+        <div id="agent-id" style="color: var(--magenta); font-family: 'Orbitron'; margin-bottom: 10px;">ID: UNKNOWN</div>
+        <h1>EM WAVE DECODER (LESSON 19)</h1>
+        <p style="margin-top:10px; opacity: 0.7;">Decrypt Maxwell's principles by filling in the data nodes.</p>
+    </header>
+
+    <div id="quest-container"></div>
+
+    <div class="controls">
+        <button class="btn-core" onclick="validateCore()">INITIATE DECRYPTION</button>
+        <button class="btn-core btn-pdf" id="pdf-btn" onclick="exportPDF()">DOWNLOAD DOSSIER (PDF)</button>
+    </div>
+</div>
+
+<div id="audio-viz">
+    <div class="bar" id="bar1"></div><div class="bar" id="bar2"></div><div class="bar" id="bar3"></div>
+</div>
+
+<div id="pdf-template">
+    <h1 style="color: #000; font-size: 36px;">CERTIFICATE OF COMPLETION</h1>
+    <hr>
+    <p style="font-size: 20px; margin: 20px 0;">This dossier certifies that Agent: <strong id="pdf-name">...</strong></p>
+    <p style="font-size: 18px;">Has successfully decoded: <strong>Lesson 19 - Electromagnetic Waves</strong></p>
+    <div style="margin: 40px 0; border: 2px solid #000; padding: 20px;">
+        <p style="font-size: 24px;">CORE ACCURACY: <span id="pdf-score">0/8</span></p>
+        <p style="font-size: 18px;">CLEARANCE RANK: <span id="pdf-rank">...</span></p>
+    </div>
+    <p style="font-style: italic;">Timestamp: <span id="pdf-date"></span></p>
+</div>
+
+<script>
+    const data = [
+        { q: "According to Maxwell, in a region of space where the magnetic field varies with time, a (1) ... will appear in that region.", a: "swirling electric field" },
+        { q: "An electric field varying with time also generates a (2) ... in neighboring regions.", a: "varying magnetic field" },
+        { q: "Electromagnetic waves are (3) ... because the electric field intensity vector E and the magnetic induction vector B are always perpendicular to the direction of wave propagation.", a: "transverse waves" },
+        { q: "At each point in the process of electromagnetic wave propagation, both vectors E and B always vary harmonically with space and time and always (4) ...", a: "in phase" },
+        { q: "Unlike mechanical waves, electromagnetic waves can propagate in (5) ... at the speed of light.", a: "vacuum" },
+        { q: "The speed of electromagnetic wave propagation in a vacuum is constant and equal to (6) ...", a: "speed of light" },
+        { q: "Electromagnetic waves carry (7) ...; the higher the frequency of the wave, the farther it can travel.", a: "energy" },
+        { q: "Electromagnetic waves follow the laws of straight-line propagation, reflection, (8) ..., interference and diffraction similar to mechanical waves.", a: "refraction" }
+    ];
+
+    let currentScore = 0;
+    let agentName = "";
+
+    // Physics Background
+    const canvas = document.getElementById('physics-canvas');
+    const ctx = canvas.getContext('2d');
+    let time = 0;
+    function animate() {
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.strokeStyle = '#00f3ff';
+        for(let i=0; i<canvas.width; i+=10) ctx.lineTo(i, canvas.height/2 + Math.sin(i*0.01 + time)*80);
+        ctx.stroke();
+        ctx.beginPath(); ctx.strokeStyle = '#ff00ea';
+        for(let i=0; i<canvas.width; i+=10) ctx.lineTo(i, canvas.height/2 + Math.cos(i*0.01 + time)*80);
+        ctx.stroke();
+        time += 0.05; requestAnimationFrame(animate);
+    }
+    animate();
+
+    // Audio Engine
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    let audioCtx;
+    function playClick() {
+        if(!audioCtx) audioCtx = new AudioContext();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square'; osc.frequency.setValueAtTime(550, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+        document.querySelectorAll('.bar').forEach(b => b.style.height = Math.random()*30+'px');
+    }
+
+    function startApp() {
+        agentName = document.getElementById('user-name').value.trim();
+        if(!agentName) return Swal.fire('ACCESS DENIED', 'Please identify yourself.', 'error');
+        document.getElementById('login-overlay').style.display = 'none';
+        document.getElementById('main-app').style.display = 'block';
+        document.getElementById('agent-id').innerText = `AGENT_AUTHORIZED: ${agentName.toUpperCase()}`;
+    }
+
+    // Render English Questions
+    const questBox = document.getElementById('quest-container');
+    data.forEach((item, i) => {
+        const card = document.createElement('div');
+        card.className = 'quest-card';
+        card.innerHTML = `
+            <div style="color: var(--cyan); font-family: 'Orbitron'; font-size: 0.8rem; margin-bottom: 10px;">NODE_CORE_0${i+1}</div>
+            <p>${item.q.replace('...', `<input type="text" class="cyber-input" id="input-${i}" onkeydown="playClick()" placeholder="Input data...">`)}</p>
+            <div class="ans-reveal" id="ans-${i}">CORRECT DATA: ${item.a.toUpperCase()}</div>
+        `;
+        questBox.appendChild(card);
+    });
+
+    function validateCore() {
+        currentScore = 0;
+        data.forEach((item, i) => {
+            const input = document.getElementById(`input-${i}`);
+            const reveal = document.getElementById(`ans-${i}`);
+            reveal.style.display = 'block';
+            if(input.value.trim().toLowerCase() === item.a.toLowerCase()) {
+                currentScore++;
+                input.style.borderColor = '#00ff00';
+            } else {
+                input.style.borderColor = '#ff0000';
+            }
+        });
+
+        document.getElementById('pdf-btn').style.display = 'inline-block';
+        
+        Swal.fire({
+            title: 'SYSTEM ANALYSIS COMPLETE',
+            text: `Agent ${agentName}, signal match: ${currentScore}/8 nodes.`,
+            icon: currentScore === 8 ? 'success' : 'info',
+            background: '#030613', color: '#00f3ff'
+        });
+    }
+
+    function exportPDF() {
+        const rank = currentScore === 8 ? "MASTER DECODER" : "FIELD AGENT";
+        document.getElementById('pdf-name').innerText = agentName.toUpperCase();
+        document.getElementById('pdf-score').innerText = `${currentScore}/8`;
+        document.getElementById('pdf-rank').innerText = rank;
+        document.getElementById('pdf-date').innerText = new Date().toLocaleString();
+
+        const element = document.getElementById('pdf-template');
+        const opt = {
+            margin:       0.5,
+            filename:     `EM_WAVE_REPORT_${agentName}.pdf`,
+            image:        { type: 'jpeg', quality: 0.98 },
+            html2canvas:  { scale: 2 },
+            jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+        };
+        html2pdf().set(opt).from(element).save();
+    }
+</script>
+</body>
+</html>
